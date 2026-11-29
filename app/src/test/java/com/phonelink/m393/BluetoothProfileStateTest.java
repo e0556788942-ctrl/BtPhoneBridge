@@ -6,6 +6,13 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class BluetoothProfileStateTest {
+    @Test public void distinguishesLocalHeadsetGatewayFromMediaProfile() {
+        assertTrue(BluetoothProfileState.localProfileRole(BluetoothProfile.HEADSET).contains("Audio Gateway"));
+        assertTrue(BluetoothProfileState.localProfileRole(BluetoothProfile.HEADSET).contains("מול אוזניות"));
+        assertTrue(BluetoothProfileState.localProfileRole(BluetoothProfile.A2DP).contains("מדיה"));
+        assertTrue(BluetoothProfileState.localProfileRole(BluetoothProfile.A2DP).contains("לא מיקרופון"));
+    }
+
     @Test public void labelsAllPublicProfileConnectionStates() {
         assertEquals("מחובר", BluetoothProfileState.connection(BluetoothProfile.STATE_CONNECTED));
         assertEquals("מתחבר", BluetoothProfileState.connection(BluetoothProfile.STATE_CONNECTING));
