@@ -7,6 +7,16 @@ import android.bluetooth.BluetoothProfile;
 final class BluetoothProfileState {
     private BluetoothProfileState() {}
 
+    static String localProfileRole(int profile) {
+        if (profile == BluetoothProfile.HEADSET) {
+            return "HEADSET — HFP Audio Gateway מקומי (M393 מול אוזניות)";
+        }
+        if (profile == BluetoothProfile.A2DP) {
+            return "A2DP — פרופיל שמע מדיה מקומי (לא מיקרופון שיחה)";
+        }
+        return "פרופיל Bluetooth מקומי " + profile;
+    }
+
     static String connection(int state) {
         switch (state) {
             case BluetoothProfile.STATE_CONNECTED: return "מחובר";
