@@ -164,7 +164,7 @@ public class MainActivity extends Activity {
         addButton(root, "העתק דוח אבחון", v -> copyReport());
 
         TextView note = new TextView(this);
-        note.setText("חשוב: זהו אבטיפוס אבחוני. הוא אינו מחייג ואינו עונה לשיחות. גרסה 1.3 עוקבת גם אחר שינויי נתיב של AudioTrack ו-AudioRecord בזמן בדיקת האפליקציה; זו עדיין אינה בדיקת גישור של שיחת HFP מהטלפון אל האוזניות.");
+        note.setText("חשוב: זהו אבטיפוס אבחוני. הוא אינו מחייג ואינו עונה לשיחות. גרסה 1.4 מציגה גם את מצב HEADSET/A2DP המקומי לפי BluetoothAdapter; HEADSET כאן הוא תפקיד Audio Gateway מול אוזניות, לא HFP Client מול הטלפון.");
         note.setTextColor(0xFFFFD58A);
         note.setTextSize(14);
         note.setPadding(0, 18, 0, 18);
@@ -373,6 +373,9 @@ public class MainActivity extends Activity {
 
         line("");
         line("פרופילי Bluetooth של הנגן:");
+        line("מצב פרופיל מקומי לפי BluetoothAdapter (המידע אינו בודק HFP Client מול הטלפון):");
+        appendLocalProfileConnectionState(BluetoothProfile.HEADSET);
+        appendLocalProfileConnectionState(BluetoothProfile.A2DP);
         line("מעקב אירועים פעיל: חיבור HFP Headset/AG של הנגן מול אוזניות, מצב SCO בצד זה וחיבור A2DP. השאר את המסך פתוח בזמן בדיקת חיבור/ניתוק.");
         line("BluetoothHeadset/Headset proxy מתאר את הנגן כ-Audio Gateway מול אוזניות HF; A2DP = שמע מדיה.");
         line("אירועי ACTION_CONNECTION_STATE_CHANGED ו-ACTION_AUDIO_STATE_CHANGED כאן שייכים לצד Headset/AG המקומי, ולא מוכיחים מצב HFP Client מול הטלפון.");
@@ -567,6 +570,18 @@ public class MainActivity extends Activity {
         if (profileProxyTimeout != null) {
             mainHandler.removeCallbacks(profileProxyTimeout);
             profileProxyTimeout = null;
+        }
+    }
+
+    private void appendLocalProfileConnectionState(int profile) {
+        String role = BluetoothProfileState.localProfileRole(profile);
+        try {
+            int state = adapter.getProfileConnectionState(profile);
+            line(role + " — מצב נוכחי לפי BluetoothAdapter: " + BluetoothProfileState.connection(state));
+        } catch (SecurityException e) {
+            line(role + " — לא ניתן לקרוא מצב: הרשאת Bluetooth חסרה.");
+        } catch (RuntimeException e) {
+            line(role + " — מצב לא זמין: " + e.getClass().getSimpleName());
         }
     }
 
