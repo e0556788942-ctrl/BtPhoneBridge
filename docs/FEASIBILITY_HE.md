@@ -311,3 +311,13 @@ Android 12 ומעלה כולל יכולות Combined Audio Routing, אולם ת�
 
 מקור AOSP:
 https://android.googlesource.com/platform/system/libsysprop/+/refs/heads/android13-release/srcs/android/sysprop/BluetoothProperties.sysprop
+
+## עדכון 2026-11-29 — PhoneLink 1.4: מצב פרופיל מקומי ללא תלות ב-Profile Proxy
+
+נוסף לדוח האפליקציה מצב `BluetoothAdapter.getProfileConnectionState()` עבור `HEADSET` ו-`A2DP`. זהו מדד נפרד מ-`getProfileProxy()`:
+- `HEADSET` מתאר את תפקיד HFP Audio Gateway המקומי של M393 מול אוזניות.
+- `A2DP` מתאר חיבור מדיה, ולא מיקרופון לשיחה.
+- `DISCONNECTED` הוא מצב חיבור נוכחי בלבד; אין להסיק ממנו שהתפקיד אינו נתמך.
+- אין בכך בדיקה של HFP Hands-Free Client מול הטלפון, של שני חיבורי HFP במקביל או של גישור שמע.
+
+הגרסה עודכנה ל-1.4 (`versionCode 14`). בדיקות היחידה מכסות את תוויות התפקידים המקומיים. נדרשת עדיין בדיקה פיזית ב-M393 כדי לקבל ערכי מצב אמיתיים.
