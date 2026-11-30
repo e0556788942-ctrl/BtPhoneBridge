@@ -37,6 +37,10 @@ public class MainActivity extends Activity {
     private boolean receiverRegistered;
     private boolean profilesRequested;
     private final ProfileProxyRequestTracker profileProxyRequests = new ProfileProxyRequestTracker();
+    private boolean remoteAgAdvertised;
+    private boolean remoteHfAdvertised;
+    private String localHeadsetStateText;
+    private String localScoStateText;
     private Runnable profileProxyTimeout;
     private boolean micTestRequested;
     private boolean discoveryPermissionFlow;
@@ -218,6 +222,9 @@ public class MainActivity extends Activity {
         BluetoothDevice device = deviceFromProfileIntent(intent);
         int current = intent.getIntExtra(BluetoothProfile.EXTRA_STATE, BluetoothProfile.STATE_DISCONNECTED);
         int previous = intent.getIntExtra(BluetoothProfile.EXTRA_PREVIOUS_STATE, -1);
+        if ("HFP Headset/AG מול האוזניות".equals(profileName)) {
+            localHeadsetStateText = BluetoothProfileState.connection(current);
+        }
         append(profileName + " — מצב חיבור: " + BluetoothProfileState.connection(current) +
             " · מצב קודם: " + (previous < 0 ? "לא נמסר" : BluetoothProfileState.connection(previous)) +
             " · התקן: " + (device == null ? "לא זוהה" : safeName(device)));
@@ -228,6 +235,7 @@ public class MainActivity extends Activity {
         BluetoothDevice device = deviceFromProfileIntent(intent);
         int current = intent.getIntExtra(BluetoothProfile.EXTRA_STATE, BluetoothHeadset.STATE_AUDIO_DISCONNECTED);
         int previous = intent.getIntExtra(BluetoothProfile.EXTRA_PREVIOUS_STATE, -1);
+        localScoStateText = BluetoothProfileState.hfpAudio(current);
         append("HFP Headset/AG SCO — מצב שמע: " + BluetoothProfileState.hfpAudio(current) +
             " · מצב קודם: " + (previous < 0 ? "לא נמסר" : BluetoothProfileState.hfpAudio(previous)) +
             " · התקן: " + (device == null ? "לא זוהה" : safeName(device)));
@@ -337,6 +345,10 @@ public class MainActivity extends Activity {
 
     private void runDiagnostics() {
         report.setLength(0);
+        remoteAgAdvertised = false;
+        remoteHfAdvertised = false;
+        localHeadsetStateText = null;
+        localScoStateText = null;
         line("PHONE LINK · דוח אבחון");
         line("Android API: " + Build.VERSION.SDK_INT + " · דגם: " + Build.MODEL);
         PackageManager pm = getPackageManager();
@@ -577,6 +589,9 @@ public class MainActivity extends Activity {
         String role = BluetoothProfileState.localProfileRole(profile);
         try {
             int state = adapter.getProfileConnectionState(profile);
+            if (profile == BluetoothProfile.HEADSET) {
+                localHeadsetStateText = BluetoothProfileState.connection(state);
+            }
             line(role + " — מצב נוכחי לפי BluetoothAdapter: " + BluetoothProfileState.connection(state));
         } catch (SecurityException e) {
             line(role + " — לא ניתן לקרוא מצב: הרשאת Bluetooth חסרה.");
@@ -979,6 +994,8 @@ public class MainActivity extends Activity {
             a2dpSink |= BluetoothServiceUuid.isA2dpSink(id);
             append("• " + id + " — " + label);
         }
+        remoteAgAdvertised |= hfpAg || hspAg;
+        remoteHfAdvertised |= hfpHf || hspHs;
         if (hfpAg || hspAg) append("ממצא: ההתקן מפרסם תפקיד Audio Gateway; זה סימן חיובי לטלפון שמולו הנגן אמור להיות Hands-Free.");
         if (hfpHf) append("ממצא: ההתקן מפרסם HFP Hands-Free (0x111E); זה סימן חיובי לאוזניות HFP.");
         if (hspHs) append("ממצא: ההתקן מפרסם HSP Headset - HS (0x1131).");
@@ -990,7 +1007,7 @@ public class MainActivity extends Activity {
     private void copyReport() {
         android.content.ClipboardManager clipboard = (android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
         if (clipboard == null) return;
-        clipboard.setPrimaryClip(ClipData.newPlainText("PhoneLink diagnostic report", report.toString()));
+        clipboard.setPrimaryClip(ClipData.newPlainText("PhoneLink diagnostic report", buildReportText()));
         Toast.makeText(this, "דוח האבחון הועתק", Toast.LENGTH_SHORT).show();
     }
 
@@ -1002,7 +1019,15 @@ public class MainActivity extends Activity {
     }
     private void line(String s) { report.append(s).append('\n'); }
     private void append(String s) { report.append(s).append('\n'); }
-    private void showReport() { if (output != null) output.setText(report.toString()); }
+    private String buildReportText() {
+        return report.toString() + "\n" + HfpEvidenceSummary.format(
+            remoteAgAdvertised,
+            remoteHfAdvertised,
+            localHeadsetStateText,
+            localScoStateText
+        );
+    }
+    private void showReport() { if (output != null) output.setText(buildReportText()); }
 
     @Override protected void onDestroy() {
         super.onDestroy();
