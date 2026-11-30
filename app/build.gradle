@@ -8,8 +8,8 @@ android {
         applicationId 'com.phonelink.m393'
         minSdk 26
         targetSdk 33
-        versionCode 14
-        versionName '1.4-diagnostic'
+        versionCode 15
+        versionName '1.5-diagnostic'
     }
 }
 

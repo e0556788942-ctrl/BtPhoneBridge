@@ -1,6 +1,6 @@
 # PhoneLink M393 — אבטיפוס אבחון
 
-האפליקציה בודקת (גרסה 1.4):
+האפליקציה בודקת (גרסה 1.5):
 - דגם וגרסת Android, וכן תכונות מערכת Bluetooth Classic/LE, Telephony ומיקרופון.
 - בדיקה פסיבית של רכיב HeadsetClientService בחבילת com.android.bluetooth, כולל מצב ההפעלה לפי PackageManager והגדרות רכיב; זו בדיקת הצהרה בלבד, לא בדיקת זמינות HFP Client בזמן ריצה.
 - מכשירי Bluetooth משויכים וסריקה של מכשירים קרובים.
@@ -10,6 +10,16 @@
 - התקני שמע לכניסה/יציאה והתקני תקשורת הזמינים ל-Android.
 - בקשת בחירת התקן תקשורת דרך AudioManager.setCommunicationDevice (Android 12+).
 - צליל בדיקה ומדידת עוצמת מיקרופון מקומית ל-3 שניות; לא נשמר קובץ שמע.
+
+## שיפור גרסה 1.5 (2026-11-30) — סיכום ראיות HFP בדוח
+
+- הדוח מציג בסופו סיכום שמרכז UUID של Audio Gateway במכשירים משויכים, UUID של Hands-Free/Headset, מצב HEADSET המקומי ומצב SCO מקומי.
+- הסיכום משתמש בניסוח "נמצא/לא נצפה" ולא מסיק היעדר תמיכה כאשר SDP לא החזיר UUID.
+- הוא מסמן HFP HF Client מקומי, Dual-HFP וגישור שיחה כלא מאומתים; מצב HEADSET או SCO מקומי אינו משמש כהוכחה לחיבור HFP Client מול הטלפון.
+- סיכום הראיות נכלל גם בפעולת "העתק דוח אבחון".
+- נוספו בדיקות יחידה שמונעות הסקת Dual-HFP או גישור שיחה מנתוני HEADSET/SCO בלבד.
+
+השיפור משפר את פירוש הדוח בלבד. הוא אינו מוסיף HFP Client, אינו מחייג/עונה ואינו מממש גישור שמע.
 
 ## שיפור גרסה 1.4 (2026-11-29) — מצב פרופיל מקומי גם ללא Profile Proxy
 
@@ -65,7 +75,7 @@
 GitHub Actions מריץ תחילה `testDebugUnitTest`. בדיקות היחידה בודקות את מיפוי UUID של HFP/HSP/A2DP בלבד; הן אינן מדמות חיבור Bluetooth או שיחה.
 
 ## בנייה
-הפרויקט משתמש ב-Java 17, Android Gradle Plugin 8.7.3, Gradle 8.9, compileSdk 35, minSdk 26 ו-targetSdk 33. גרסת האבחון הנוכחית: 1.4 (versionCode 14).
+הפרויקט משתמש ב-Java 17, Android Gradle Plugin 8.7.3, Gradle 8.9, compileSdk 35, minSdk 26 ו-targetSdk 33. גרסת האבחון הנוכחית: 1.5 (versionCode 15).
 GitHub Actions בונה APK מסוג debug ושומר אותו כ-artifact בשם phonelink-m393-diagnostic-apk.
 
 ## פירוש UUID

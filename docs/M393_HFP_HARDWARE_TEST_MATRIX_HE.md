@@ -161,3 +161,14 @@ Notes (no personal data):
 - AOSP Android 13 HeadsetClientService: https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/android13-release/android/app/src/com/android/bluetooth/hfpclient/HeadsetClientService.java
 - Android AudioManager communication routing: https://developer.android.com/reference/android/media/AudioManager
 - AOSP combined audio routing: https://source.android.com/docs/core/audio/combined-audio-routing
+
+
+## תוספת 2026-11-30 — סיכום ראיות באפליקציה 1.5
+
+בסוף הדוח ובפעולת "העתק דוח אבחון" מופיע סיכום שמרכז:
+- UUID של Audio Gateway שנצפה במכשיר משויך (תפקיד צפוי בטלפון).
+- UUID של HFP Hands-Free או HSP Headset שנצפה במכשיר משויך (תפקיד צפוי באוזניות).
+- מצב HEADSET המקומי של M393 מול אוזניות.
+- מצב SCO מקומי בצד Headset/Audio Gateway.
+
+הסיכום מציג "לא נצפה" כאשר לא התקבלה ראיה, ולא מסמן FAIL על סמך היעדר UUID. הוא משאיר את HFP HF Client המקומי, Dual-HFP וגישור השיחה כלא מאומתים. גם HEADSET=מחובר וגם SCO=מחובר אינם מוכיחים חיבור HFP Client לטלפון או העברת שיחה דו-כיוונית.
