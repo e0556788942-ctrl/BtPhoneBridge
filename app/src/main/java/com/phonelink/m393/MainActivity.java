@@ -168,7 +168,7 @@ public class MainActivity extends Activity {
         addButton(root, "העתק דוח אבחון", v -> copyReport());
 
         TextView note = new TextView(this);
-        note.setText("חשוב: זהו אבטיפוס אבחוני. הוא אינו מחייג ואינו עונה לשיחות. גרסה 1.4 מציגה גם את מצב HEADSET/A2DP המקומי לפי BluetoothAdapter; HEADSET כאן הוא תפקיד Audio Gateway מול אוזניות, לא HFP Client מול הטלפון.");
+        note.setText("חשוב: זהו אבטיפוס אבחוני. הוא אינו מחייג ואינו עונה לשיחות. גרסה 1.6 מבהירה שסיכום UUID הוא מצטבר על פני כל המכשירים המשויכים; יש לבדוק את שורת כל התקן בנפרד. HEADSET המקומי הוא תפקיד Audio Gateway מול אוזניות, לא HFP Client מול הטלפון.");
         note.setTextColor(0xFFFFD58A);
         note.setTextSize(14);
         note.setPadding(0, 18, 0, 18);
