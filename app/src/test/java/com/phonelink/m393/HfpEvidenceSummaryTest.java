@@ -6,16 +6,17 @@ import static org.junit.Assert.*;
 public class HfpEvidenceSummaryTest {
     @Test public void missingSdpIsNotReportedAsUnsupported() {
         String result = HfpEvidenceSummary.format(false, false, null, null);
-        assertTrue(result.contains("לא נצפה; אין להסיק מכך שאין תמיכה."));
+        assertTrue(result.contains("לא נצפה במכשירים המשויכים; אין להסיק מכך שאין תמיכה."));
         assertTrue(result.contains("UNKNOWN — לא התקבל מצב"));
         assertFalse(result.contains("אין תמיכה בטלפון"));
     }
 
-    @Test public void advertisedRemoteRolesAreDescribedAsSdpEvidenceOnly() {
+    @Test public void aggregateSdpEvidenceDoesNotIdentifyWhichPeerAdvertisedIt() {
         String result = HfpEvidenceSummary.format(true, true, null, null);
-        assertTrue(result.contains("Audio Gateway"));
-        assertTrue(result.contains("Hands-Free/Headset"));
-        assertTrue(result.contains("הצהרת SDP ולא הוכחת חיבור"));
+        assertTrue(result.contains("לפחות מכשיר משויך אחד פרסם UUID מתאים"));
+        assertTrue(result.contains("בדוק את שורות כל התקן בנפרד"));
+        assertFalse(result.contains("תפקיד צפוי בטלפון"));
+        assertFalse(result.contains("תפקיד צפוי באוזניות"));
     }
 
     @Test public void localHeadsetAndScoDoNotProveDualHfp() {

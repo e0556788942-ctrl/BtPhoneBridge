@@ -1,8 +1,18 @@
 # PhoneLink M393 — מטריצת אימות חומרה HFP
 
-עודכן: 2026-11-26
+עודכן: 2026-12-01
 
 מסמך זה מגדיר בדיקה חוזרת ומדורגת ל-M393, לטלפון ולזוג אוזניות Bluetooth. הוא מפריד בין **תצורת מערכת**, **שירות פרופיל פעיל**, **חיבור בפועל** ו-**העברת שמע בשיחה**. אין לסמן שלב PASS על סמך שם שירות, UUID בודד או הצלחת קומפילציה.
+
+## הבהרה על מגבלות ברירת המחדל של AOSP Android 13
+
+בקובץ התצורה של AOSP Android 13 מופיעים שני ערכים שקל לפרש ביתר:
+- `config_bluetooth_max_connected_audio_devices=5` הוא גבול כללי למספר התקני שמע מחוברים ב-stack. הוא **אינו** מספר חיבורי HFP/SCO מובטחים ואינו הוכחה לתמיכה בשני תפקידי HFP במקביל.
+- `hfp_client_connection_service_enabled=false` הוא מתג נפרד לשילוב HFP Client עם Telecom/ConnectionService. הוא **אינו** אותו דבר כמו מתג הפעלת פרופיל HFP HF, ואינו מוכיח לבדו ש-HFP HF כבוי.
+
+לכן יש לבדוק בנפרד את `bluetooth.profile.hfp.hf.enabled`, את `bluetooth.profile.hfp.ag.enabled`, חיבור בפועל של כל צד, ולבסוף שיחה דו-כיוונית. יצרן יכול לשנות overlays, שירותים ומדיניות שמע.
+
+מקור: [AOSP Android 13 config.xml](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/refs/heads/android13-release/android/app/res/values/config.xml) — הערכים מופיעים ליד `config_bluetooth_max_connected_audio_devices` ו-`hfp_client_connection_service_enabled`.
 
 ## 1. תפקידי Bluetooth הנדרשים
 
