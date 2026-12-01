@@ -3,6 +3,8 @@ package com.phonelink.m393;
 /**
  * Summarizes observations without upgrading them into unsupported compatibility claims.
  * A missing SDP observation is UNKNOWN, not proof that the remote device lacks a profile.
+ * The booleans are aggregate observations across all paired peers; they do not identify
+ * which paired device advertised the UUID.
  */
 final class HfpEvidenceSummary {
     private HfpEvidenceSummary() {}
@@ -13,15 +15,15 @@ final class HfpEvidenceSummary {
                          String localScoState) {
         StringBuilder out = new StringBuilder();
         out.append("=== סיכום ראיות HFP (אבחוני בלבד) ===\n");
-        out.append("• Audio Gateway במכשיר משויך (תפקיד צפוי בטלפון): ")
+        out.append("• UUID של HFP Audio Gateway: ")
             .append(remoteAgAdvertised
-                ? "נמצא UUID מתאים; זו הצהרת SDP ולא הוכחת חיבור."
-                : "לא נצפה; אין להסיק מכך שאין תמיכה.")
+                ? "לפחות מכשיר משויך אחד פרסם UUID מתאים; זו הצהרת SDP ולא הוכחת חיבור."
+                : "לא נצפה במכשירים המשויכים; אין להסיק מכך שאין תמיכה.")
             .append("\n");
-        out.append("• Hands-Free/Headset במכשיר משויך (תפקיד צפוי באוזניות): ")
+        out.append("• UUID של HFP Hands-Free / HSP Headset: ")
             .append(remoteHfAdvertised
-                ? "נמצא UUID מתאים; זו הצהרת SDP ולא הוכחת חיבור."
-                : "לא נצפה; אין להסיק מכך שאין תמיכה.")
+                ? "לפחות מכשיר משויך אחד פרסם UUID מתאים; זו הצהרת SDP ולא הוכחת חיבור."
+                : "לא נצפה במכשירים המשויכים; אין להסיק מכך שאין תמיכה.")
             .append("\n");
         out.append("• HFP HEADSET מקומי של M393 מול אוזניות: ")
             .append(valueOrUnknown(localHeadsetState))
@@ -35,7 +37,7 @@ final class HfpEvidenceSummary {
             .append("\n");
         out.append("• גישור שיחה דו-כיווני: לא מומש ולא נבדק.")
             .append("\n");
-        out.append("הערת פירוש: 'נמצא' מתאר ראיה שנצפתה בלבד; 'לא נצפה' אינו FAIL ואינו הוכחת אי-תמיכה.");
+        out.append("הערת פירוש: UUID מציין שמכשיר משויך כלשהו פרסם שירות ב-SDP; בדוק את שורות כל התקן בנפרד כדי לזהות איזה מכשיר פרסם אותו. 'לא נצפה' אינו FAIL.");
         return out.toString();
     }
 
