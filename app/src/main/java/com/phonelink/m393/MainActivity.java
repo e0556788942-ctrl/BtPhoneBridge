@@ -37,8 +37,10 @@ public class MainActivity extends Activity {
     private boolean receiverRegistered;
     private boolean profilesRequested;
     private final ProfileProxyRequestTracker profileProxyRequests = new ProfileProxyRequestTracker();
-    private boolean remoteAgAdvertised;
-    private boolean remoteHfAdvertised;
+    private boolean remoteHfpAgAdvertised;
+    private boolean remoteHfpHfAdvertised;
+    private boolean remoteHspAgAdvertised;
+    private boolean remoteHspHsAdvertised;
     private String localHeadsetStateText;
     private String localScoStateText;
     private Runnable profileProxyTimeout;
@@ -168,7 +170,7 @@ public class MainActivity extends Activity {
         addButton(root, "העתק דוח אבחון", v -> copyReport());
 
         TextView note = new TextView(this);
-        note.setText("חשוב: זהו אבטיפוס אבחוני. הוא אינו מחייג ואינו עונה לשיחות. גרסה 1.6 מבהירה שסיכום UUID הוא מצטבר על פני כל המכשירים המשויכים; יש לבדוק את שורת כל התקן בנפרד. HEADSET המקומי הוא תפקיד Audio Gateway מול אוזניות, לא HFP Client מול הטלפון.");
+        note.setText("חשוב: זהו אבטיפוס אבחוני. הוא אינו מחייג ואינו עונה לשיחות. גרסה 1.7 מפרידה בסיכום בין UUID של HFP לבין UUID של HSP; יש לבדוק את שורת כל התקן בנפרד. HEADSET המקומי הוא תפקיד Audio Gateway מול אוזניות, לא HFP Client מול הטלפון.");
         note.setTextColor(0xFFFFD58A);
         note.setTextSize(14);
         note.setPadding(0, 18, 0, 18);
@@ -345,8 +347,10 @@ public class MainActivity extends Activity {
 
     private void runDiagnostics() {
         report.setLength(0);
-        remoteAgAdvertised = false;
-        remoteHfAdvertised = false;
+        remoteHfpAgAdvertised = false;
+        remoteHfpHfAdvertised = false;
+        remoteHspAgAdvertised = false;
+        remoteHspHsAdvertised = false;
         localHeadsetStateText = null;
         localScoStateText = null;
         line("PHONE LINK · דוח אבחון");
@@ -994,8 +998,10 @@ public class MainActivity extends Activity {
             a2dpSink |= BluetoothServiceUuid.isA2dpSink(id);
             append("• " + id + " — " + label);
         }
-        remoteAgAdvertised |= hfpAg || hspAg;
-        remoteHfAdvertised |= hfpHf || hspHs;
+        remoteHfpAgAdvertised |= hfpAg;
+        remoteHfpHfAdvertised |= hfpHf;
+        remoteHspAgAdvertised |= hspAg;
+        remoteHspHsAdvertised |= hspHs;
         if (hfpAg || hspAg) append("ממצא: ההתקן מפרסם תפקיד Audio Gateway; זה סימן חיובי לטלפון שמולו הנגן אמור להיות Hands-Free.");
         if (hfpHf) append("ממצא: ההתקן מפרסם HFP Hands-Free (0x111E); זה סימן חיובי לאוזניות HFP.");
         if (hspHs) append("ממצא: ההתקן מפרסם HSP Headset - HS (0x1131).");
@@ -1021,8 +1027,10 @@ public class MainActivity extends Activity {
     private void append(String s) { report.append(s).append('\n'); }
     private String buildReportText() {
         return report.toString() + "\n" + HfpEvidenceSummary.format(
-            remoteAgAdvertised,
-            remoteHfAdvertised,
+            remoteHfpAgAdvertised,
+            remoteHfpHfAdvertised,
+            remoteHspAgAdvertised,
+            remoteHspHsAdvertised,
             localHeadsetStateText,
             localScoStateText
         );
