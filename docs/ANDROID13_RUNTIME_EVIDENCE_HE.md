@@ -88,3 +88,13 @@ https://source.android.com/docs/core/audio/sco-audio-mgmt
 - If HF and AG are configured but only one link remains active, investigate controller/stack concurrency and vendor Audio HAL before writing call UI.
 - If both links stay active but either call direction fails, treat it as an audio policy/HAL datapath issue, not a UI issue.
 - Do not label the device compatible until the dual-link and two-way call gates pass on the physical M393.
+
+## Public API concurrency boundary (important)
+
+Android's public `BluetoothHeadset` reference explicitly says that Android supports one connected Bluetooth Headset at a time for this profile API. This is a concrete limit for the local public HEADSET/HFP Audio-Gateway side exposed through `BluetoothHeadset`; it must not be misread as proof that the separate system HFP Client role can never coexist. Conversely, the existence of an HFP Client service does not override or prove concurrency. The only acceptable Dual-HFP result remains a simultaneous physical test of the HF-to-phone link and AG-to-headset link on this exact firmware.
+
+Reference: https://developer.android.com/reference/android/bluetooth/BluetoothHeadset.html
+
+Android 13's `AudioManager.setCommunicationDevice()` is documented for self-managed communication applications. It selects one output communication device and the matching input; it is not a public API for routing the cellular Telecom call stream between two independent Bluetooth peers. A normal app's successful call to this API therefore cannot be used as evidence that PhoneLink can bridge a cellular call.
+
+Reference: https://developer.android.com/reference/android/media/AudioManager#setCommunicationDevice(android.media.AudioDeviceInfo)
