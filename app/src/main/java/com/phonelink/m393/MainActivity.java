@@ -1039,9 +1039,9 @@ public class MainActivity extends Activity {
     private void append(String s) { report.append(s).append('\n'); }
     private String buildReportText() {
         StringBuilder peerSummary = new StringBuilder();
-        peerSummary.append("\\nראיות SDP לפי התקן (כתובות מוסתרות):\\n");
+        peerSummary.append("\nראיות SDP לפי התקן (כתובות מוסתרות):\n");
         if (peerUuidEvidence.peerCount() == 0) {
-            peerSummary.append("עדיין אין תוצאות SDP שנקשרו להתקן.\\n");
+            peerSummary.append("עדיין אין תוצאות SDP שנקשרו להתקן.\n");
         } else {
             for (Map.Entry<String, String> entry : peerDisplayNames.entrySet()) {
                 Set<String> ids = peerUuidEvidence.snapshot(entry.getKey());
@@ -1053,10 +1053,10 @@ public class MainActivity extends Activity {
                     peerSummary.append(BluetoothServiceUuid.label(id));
                     first = false;
                 }
-                peerSummary.append('\\n');
+                peerSummary.append('\n');
             }
         }
-        return report.toString() + peerSummary.toString() + "\\n" + HfpEvidenceSummary.format(
+        return report.toString() + peerSummary.toString() + "\n" + HfpEvidenceSummary.format(
             remoteHfpAgAdvertised,
             remoteHfpHfAdvertised,
             remoteHspAgAdvertised,
