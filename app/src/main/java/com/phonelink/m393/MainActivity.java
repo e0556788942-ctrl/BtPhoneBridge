@@ -31,6 +31,9 @@ public class MainActivity extends Activity {
     private final StringBuilder report = new StringBuilder();
     private final Set<String> discovered = new LinkedHashSet<>();
     private final Set<String> uuidRequests = new HashSet<>();
+    // SDP observations are retained per peer; raw addresses never enter exported reports.
+    private final PeerUuidEvidence peerUuidEvidence = new PeerUuidEvidence();
+    private final Map<String, String> peerDisplayNames = new LinkedHashMap<>();
     private final Map<String, Runnable> uuidTimeouts = new HashMap<>();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final List<AudioDeviceInfo> communicationDevices = new ArrayList<>();
@@ -987,8 +990,10 @@ public class MainActivity extends Activity {
             return;
         }
         boolean hfpAg = false, hfpHf = false, hspAg = false, hspHs = false, headsetClass = false, a2dpSink = false;
+        List<String> observedUuids = new ArrayList<>();
         for (ParcelUuid parcelUuid : uuids) {
             String id = parcelUuid.toString().toLowerCase(Locale.US);
+            observedUuids.add(id);
             String label = BluetoothServiceUuid.label(id);
             hfpAg |= BluetoothServiceUuid.isHfpAudioGateway(id);
             hfpHf |= BluetoothServiceUuid.isHfpHandsFree(id);
@@ -997,6 +1002,13 @@ public class MainActivity extends Activity {
             headsetClass |= BluetoothServiceUuid.isHeadsetServiceClass(id);
             a2dpSink |= BluetoothServiceUuid.isA2dpSink(id);
             append("• " + id + " — " + label);
+        }
+        try {
+            String peerKey = device.getAddress();
+            peerUuidEvidence.record(peerKey, observedUuids);
+            peerDisplayNames.put(peerKey, safeName(device));
+        } catch (SecurityException ignored) {
+            append("לא ניתן לשמור שיוך UUID להתקן: חסרה הרשאת גישה לכתובת Bluetooth.");
         }
         remoteHfpAgAdvertised |= hfpAg;
         remoteHfpHfAdvertised |= hfpHf;
@@ -1026,7 +1038,25 @@ public class MainActivity extends Activity {
     private void line(String s) { report.append(s).append('\n'); }
     private void append(String s) { report.append(s).append('\n'); }
     private String buildReportText() {
-        return report.toString() + "\n" + HfpEvidenceSummary.format(
+        StringBuilder peerSummary = new StringBuilder();
+        peerSummary.append("\\nראיות SDP לפי התקן (כתובות מוסתרות):\\n");
+        if (peerUuidEvidence.peerCount() == 0) {
+            peerSummary.append("עדיין אין תוצאות SDP שנקשרו להתקן.\\n");
+        } else {
+            for (Map.Entry<String, String> entry : peerDisplayNames.entrySet()) {
+                Set<String> ids = peerUuidEvidence.snapshot(entry.getKey());
+                if (ids.isEmpty()) continue;
+                peerSummary.append("• ").append(entry.getValue()).append(": ");
+                boolean first = true;
+                for (String id : ids) {
+                    if (!first) peerSummary.append(", ");
+                    peerSummary.append(BluetoothServiceUuid.label(id));
+                    first = false;
+                }
+                peerSummary.append('\\n');
+            }
+        }
+        return report.toString() + peerSummary.toString() + "\\n" + HfpEvidenceSummary.format(
             remoteHfpAgAdvertised,
             remoteHfpHfAdvertised,
             remoteHspAgAdvertised,
