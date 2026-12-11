@@ -354,6 +354,9 @@ public class MainActivity extends Activity {
         remoteHfpHfAdvertised = false;
         remoteHspAgAdvertised = false;
         remoteHspHsAdvertised = false;
+        // Each report is a fresh snapshot: do not carry SDP evidence from a prior run.
+        peerUuidEvidence.clear();
+        peerDisplayNames.clear();
         localHeadsetStateText = null;
         localScoStateText = null;
         line("PHONE LINK · דוח אבחון");
