@@ -35,6 +35,9 @@ public class MainActivity extends Activity {
     private final PeerUuidEvidence peerUuidEvidence = new PeerUuidEvidence();
     private final Map<String, String> peerDisplayNames = new LinkedHashMap<>();
     private final Map<String, Runnable> uuidTimeouts = new HashMap<>();
+    // ACTION_UUID has no request id. Quarantine peers after timeout to avoid
+    // confusing a delayed response with a later request in this process.
+    private final Set<String> uuidQuarantinedPeers = new HashSet<>();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final List<AudioDeviceInfo> communicationDevices = new ArrayList<>();
     private boolean receiverRegistered;
@@ -105,11 +108,15 @@ public class MainActivity extends Activity {
                 if (device != null) {
                     try {
                         String address = device.getAddress();
-                        uuidRequests.remove(address);
-                        Runnable timeout = uuidTimeouts.remove(address);
-                        if (timeout != null) mainHandler.removeCallbacks(timeout);
+                        if (uuidQuarantinedPeers.remove(address)) {
+                            append("תשובת SDP מאוחרת לאחר timeout נפסלה עבור " + safeName(device) + ".");
+                        } else {
+                            uuidRequests.remove(address);
+                            Runnable timeout = uuidTimeouts.remove(address);
+                            if (timeout != null) mainHandler.removeCallbacks(timeout);
+                            appendPeerUuidReport(device, uuids, "תוצאת גילוי SDP");
+                        }
                     } catch (SecurityException ignored) {}
-                    appendPeerUuidReport(device, uuids, "תוצאת גילוי SDP");
                 }
             }
             showReport();
@@ -954,6 +961,10 @@ public class MainActivity extends Activity {
             if (cached != null && cached.length > 0) appendPeerUuidReport(device, cached, "UUID שמורים");
             else append("UUID של " + safeName(device) + ": אין מידע שמור עדיין; נשלחת בקשת SDP.");
             key = device.getAddress();
+            if (uuidQuarantinedPeers.contains(key)) {
+                append("בקשת SDP עבור " + safeName(device) + " נדחתה זמנית לאחר timeout קודם. אם תגיע תשובה מאוחרת היא תיפסל; אחרת הפעלה מחדש של האפליקציה מאפסת את ההסגר.");
+                return;
+            }
             if (uuidRequests.add(key)) {
                 boolean started = device.fetchUuidsWithSdp();
                 if (started) {
@@ -961,6 +972,7 @@ public class MainActivity extends Activity {
                     Runnable timeout = () -> {
                         uuidRequests.remove(requestKey);
                         uuidTimeouts.remove(requestKey);
+                        uuidQuarantinedPeers.add(requestKey);
                         append("לא התקבלה תשובת SDP עבור " + safeName(device) +
                             " בתוך 15 שניות. אין להסיק מכך שאין תמיכה; אפשר ללחוץ שוב על בדיקת מצב.");
                         showReport();
