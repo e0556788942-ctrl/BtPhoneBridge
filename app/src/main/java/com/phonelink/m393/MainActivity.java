@@ -38,6 +38,8 @@ public class MainActivity extends Activity {
     // ACTION_UUID has no request id. Quarantine peers after timeout to avoid
     // confusing a delayed response with a later request in this process.
     private final Set<String> uuidQuarantinedPeers = new HashSet<>();
+    // Local generation invalidates outstanding work when a new report starts.
+    private long diagnosticsGeneration = 0L;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final List<AudioDeviceInfo> communicationDevices = new ArrayList<>();
     private boolean receiverRegistered;
@@ -109,9 +111,10 @@ public class MainActivity extends Activity {
                     try {
                         String address = device.getAddress();
                         if (uuidQuarantinedPeers.remove(address)) {
-                            append("תשובת SDP מאוחרת לאחר timeout נפסלה עבור " + safeName(device) + ".");
+                            append("תשובת SDP מאוחרת/לא משויכת לאחר ביטול בקשה נפסלה עבור " + safeName(device) + ".");
+                        } else if (!uuidRequests.remove(address)) {
+                            append("תוצאת ACTION_UUID לא משויכת לבקשת SDP פעילה; לא נכללה בדוח עבור " + safeName(device) + ".");
                         } else {
-                            uuidRequests.remove(address);
                             Runnable timeout = uuidTimeouts.remove(address);
                             if (timeout != null) mainHandler.removeCallbacks(timeout);
                             appendPeerUuidReport(device, uuids, "תוצאת גילוי SDP");
@@ -356,6 +359,14 @@ public class MainActivity extends Activity {
     }
 
     private void runDiagnostics() {
+        diagnosticsGeneration++;
+        // Invalidate pending SDP requests from the previous report. Android's
+        // ACTION_UUID has no app request token, so quarantine each peer until
+        // its late broadcast is consumed; never pretend correlation is exact.
+        for (String pendingPeer : uuidRequests) uuidQuarantinedPeers.add(pendingPeer);
+        for (Runnable timeout : uuidTimeouts.values()) mainHandler.removeCallbacks(timeout);
+        uuidTimeouts.clear();
+        uuidRequests.clear();
         report.setLength(0);
         remoteHfpAgAdvertised = false;
         remoteHfpHfAdvertised = false;
@@ -969,12 +980,14 @@ public class MainActivity extends Activity {
                 boolean started = device.fetchUuidsWithSdp();
                 if (started) {
                     final String requestKey = key;
+                    final long requestGeneration = diagnosticsGeneration;
                     Runnable timeout = () -> {
+                        if (requestGeneration != diagnosticsGeneration) return;
                         uuidRequests.remove(requestKey);
                         uuidTimeouts.remove(requestKey);
                         uuidQuarantinedPeers.add(requestKey);
                         append("לא התקבלה תשובת SDP עבור " + safeName(device) +
-                            " בתוך 15 שניות. אין להסיק מכך שאין תמיכה; אפשר ללחוץ שוב על בדיקת מצב.");
+                            " בתוך 15 שניות. אין להסיק מכך שאין תמיכה; ההתקן נכנס להסגר עד שתתקבל תשובה מאוחרת או שהאפליקציה תופעל מחדש.");
                         showReport();
                     };
                     uuidTimeouts.put(key, timeout);
