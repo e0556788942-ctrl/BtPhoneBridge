@@ -31,7 +31,15 @@ public class MainActivity extends Activity {
     private final StringBuilder report = new StringBuilder();
     private final Set<String> discovered = new LinkedHashSet<>();
     private final Set<String> uuidRequests = new HashSet<>();
+    // SDP observations are retained per peer; raw addresses never enter exported reports.
+    private final PeerUuidEvidence peerUuidEvidence = new PeerUuidEvidence();
+    private final Map<String, String> peerDisplayNames = new LinkedHashMap<>();
     private final Map<String, Runnable> uuidTimeouts = new HashMap<>();
+    // ACTION_UUID has no request id. Quarantine peers after timeout to avoid
+    // confusing a delayed response with a later request in this process.
+    private final Set<String> uuidQuarantinedPeers = new HashSet<>();
+    // Local generation invalidates outstanding work when a new report starts.
+    private long diagnosticsGeneration = 0L;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final List<AudioDeviceInfo> communicationDevices = new ArrayList<>();
     private boolean receiverRegistered;
@@ -102,11 +110,21 @@ public class MainActivity extends Activity {
                 if (device != null) {
                     try {
                         String address = device.getAddress();
-                        uuidRequests.remove(address);
-                        Runnable timeout = uuidTimeouts.remove(address);
-                        if (timeout != null) mainHandler.removeCallbacks(timeout);
+                        if (uuidQuarantinedPeers.contains(address)) {
+                            // ACTION_UUID has no request token. A broadcast cannot prove
+                            // which overlapping/cached SDP operation produced it. Keep
+                            // the peer quarantined for this process rather than allowing
+                            // a duplicate late broadcast to satisfy a later request.
+                            append("תשובת ACTION_UUID עבור " + safeName(device) +
+                                " נפסלה: להתקן יש בקשת SDP קודמת שאינה ניתנת לשיוך ודאי. ההסגר נשאר עד להפעלה מחדש של האפליקציה.");
+                        } else if (!uuidRequests.remove(address)) {
+                            append("תוצאת ACTION_UUID לא משויכת לבקשת SDP פעילה; לא נכללה בדוח עבור " + safeName(device) + ".");
+                        } else {
+                            Runnable timeout = uuidTimeouts.remove(address);
+                            if (timeout != null) mainHandler.removeCallbacks(timeout);
+                            appendPeerUuidReport(device, uuids, "תוצאת גילוי SDP");
+                        }
                     } catch (SecurityException ignored) {}
-                    appendPeerUuidReport(device, uuids, "תוצאת גילוי SDP");
                 }
             }
             showReport();
@@ -346,11 +364,22 @@ public class MainActivity extends Activity {
     }
 
     private void runDiagnostics() {
+        diagnosticsGeneration++;
+        // Invalidate pending SDP requests from the previous report. Android's
+        // ACTION_UUID has no app request token, so quarantine each peer until
+        // its late broadcast is consumed; never pretend correlation is exact.
+        for (String pendingPeer : uuidRequests) uuidQuarantinedPeers.add(pendingPeer);
+        for (Runnable timeout : uuidTimeouts.values()) mainHandler.removeCallbacks(timeout);
+        uuidTimeouts.clear();
+        uuidRequests.clear();
         report.setLength(0);
         remoteHfpAgAdvertised = false;
         remoteHfpHfAdvertised = false;
         remoteHspAgAdvertised = false;
         remoteHspHsAdvertised = false;
+        // Each report is a fresh snapshot: do not carry SDP evidence from a prior run.
+        peerUuidEvidence.clear();
+        peerDisplayNames.clear();
         localHeadsetStateText = null;
         localScoStateText = null;
         line("PHONE LINK · דוח אבחון");
@@ -948,15 +977,22 @@ public class MainActivity extends Activity {
             if (cached != null && cached.length > 0) appendPeerUuidReport(device, cached, "UUID שמורים");
             else append("UUID של " + safeName(device) + ": אין מידע שמור עדיין; נשלחת בקשת SDP.");
             key = device.getAddress();
+            if (uuidQuarantinedPeers.contains(key)) {
+                append("בקשת SDP עבור " + safeName(device) + " נדחתה זמנית לאחר timeout קודם. אם תגיע תשובה מאוחרת היא תיפסל; אחרת הפעלה מחדש של האפליקציה מאפסת את ההסגר.");
+                return;
+            }
             if (uuidRequests.add(key)) {
                 boolean started = device.fetchUuidsWithSdp();
                 if (started) {
                     final String requestKey = key;
+                    final long requestGeneration = diagnosticsGeneration;
                     Runnable timeout = () -> {
+                        if (requestGeneration != diagnosticsGeneration) return;
                         uuidRequests.remove(requestKey);
                         uuidTimeouts.remove(requestKey);
+                        uuidQuarantinedPeers.add(requestKey);
                         append("לא התקבלה תשובת SDP עבור " + safeName(device) +
-                            " בתוך 15 שניות. אין להסיק מכך שאין תמיכה; אפשר ללחוץ שוב על בדיקת מצב.");
+                            " בתוך 15 שניות. אין להסיק מכך שאין תמיכה; ההתקן נכנס להסגר עד שתתקבל תשובה מאוחרת או שהאפליקציה תופעל מחדש.");
                         showReport();
                     };
                     uuidTimeouts.put(key, timeout);
@@ -987,8 +1023,10 @@ public class MainActivity extends Activity {
             return;
         }
         boolean hfpAg = false, hfpHf = false, hspAg = false, hspHs = false, headsetClass = false, a2dpSink = false;
+        List<String> observedUuids = new ArrayList<>();
         for (ParcelUuid parcelUuid : uuids) {
             String id = parcelUuid.toString().toLowerCase(Locale.US);
+            observedUuids.add(id);
             String label = BluetoothServiceUuid.label(id);
             hfpAg |= BluetoothServiceUuid.isHfpAudioGateway(id);
             hfpHf |= BluetoothServiceUuid.isHfpHandsFree(id);
@@ -997,6 +1035,13 @@ public class MainActivity extends Activity {
             headsetClass |= BluetoothServiceUuid.isHeadsetServiceClass(id);
             a2dpSink |= BluetoothServiceUuid.isA2dpSink(id);
             append("• " + id + " — " + label);
+        }
+        try {
+            String peerKey = device.getAddress();
+            peerUuidEvidence.record(peerKey, observedUuids);
+            peerDisplayNames.put(peerKey, safeName(device));
+        } catch (SecurityException ignored) {
+            append("לא ניתן לשמור שיוך UUID להתקן: חסרה הרשאת גישה לכתובת Bluetooth.");
         }
         remoteHfpAgAdvertised |= hfpAg;
         remoteHfpHfAdvertised |= hfpHf;
@@ -1026,7 +1071,25 @@ public class MainActivity extends Activity {
     private void line(String s) { report.append(s).append('\n'); }
     private void append(String s) { report.append(s).append('\n'); }
     private String buildReportText() {
-        return report.toString() + "\n" + HfpEvidenceSummary.format(
+        StringBuilder peerSummary = new StringBuilder();
+        peerSummary.append("\nראיות SDP לפי התקן (כתובות מוסתרות):\n");
+        if (peerUuidEvidence.peerCount() == 0) {
+            peerSummary.append("עדיין אין תוצאות SDP שנקשרו להתקן.\n");
+        } else {
+            for (Map.Entry<String, String> entry : peerDisplayNames.entrySet()) {
+                Set<String> ids = peerUuidEvidence.snapshot(entry.getKey());
+                if (ids.isEmpty()) continue;
+                peerSummary.append("• ").append(entry.getValue()).append(": ");
+                boolean first = true;
+                for (String id : ids) {
+                    if (!first) peerSummary.append(", ");
+                    peerSummary.append(BluetoothServiceUuid.label(id));
+                    first = false;
+                }
+                peerSummary.append('\n');
+            }
+        }
+        return report.toString() + peerSummary.toString() + "\n" + HfpEvidenceSummary.format(
             remoteHfpAgAdvertised,
             remoteHfpHfAdvertised,
             remoteHspAgAdvertised,
