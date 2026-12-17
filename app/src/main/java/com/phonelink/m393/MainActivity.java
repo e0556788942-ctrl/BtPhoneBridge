@@ -110,8 +110,13 @@ public class MainActivity extends Activity {
                 if (device != null) {
                     try {
                         String address = device.getAddress();
-                        if (uuidQuarantinedPeers.remove(address)) {
-                            append("תשובת SDP מאוחרת/לא משויכת לאחר ביטול בקשה נפסלה עבור " + safeName(device) + ".");
+                        if (uuidQuarantinedPeers.contains(address)) {
+                            // ACTION_UUID has no request token. A broadcast cannot prove
+                            // which overlapping/cached SDP operation produced it. Keep
+                            // the peer quarantined for this process rather than allowing
+                            // a duplicate late broadcast to satisfy a later request.
+                            append("תשובת ACTION_UUID עבור " + safeName(device) +
+                                " נפסלה: להתקן יש בקשת SDP קודמת שאינה ניתנת לשיוך ודאי. ההסגר נשאר עד להפעלה מחדש של האפליקציה.");
                         } else if (!uuidRequests.remove(address)) {
                             append("תוצאת ACTION_UUID לא משויכת לבקשת SDP פעילה; לא נכללה בדוח עבור " + safeName(device) + ".");
                         } else {
