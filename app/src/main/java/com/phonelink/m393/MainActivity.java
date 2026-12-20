@@ -122,7 +122,11 @@ public class MainActivity extends Activity {
                         } else {
                             Runnable timeout = uuidTimeouts.remove(address);
                             if (timeout != null) mainHandler.removeCallbacks(timeout);
-                            appendPeerUuidReport(device, uuids, "תוצאת גילוי SDP");
+                            // ACTION_UUID has no request token and may be cached or duplicated.
+                            // Retire this peer for the rest of the process after the first
+                            // accepted broadcast, so a duplicate cannot satisfy a later run.
+                            uuidQuarantinedPeers.add(address);
+                            appendPeerUuidReport(device, uuids, "תוצאת ACTION_UUID (שיוך לפי בקשה יחידה)");
                         }
                     } catch (SecurityException ignored) {}
                 }
@@ -978,7 +982,7 @@ public class MainActivity extends Activity {
             else append("UUID של " + safeName(device) + ": אין מידע שמור עדיין; נשלחת בקשת SDP.");
             key = device.getAddress();
             if (uuidQuarantinedPeers.contains(key)) {
-                append("בקשת SDP עבור " + safeName(device) + " נדחתה זמנית לאחר timeout קודם. אם תגיע תשובה מאוחרת היא תיפסל; אחרת הפעלה מחדש של האפליקציה מאפסת את ההסגר.");
+                append("בקשת SDP עבור " + safeName(device) + " נדחתה: כבר התקבלה או בוטלה בקשת SDP עבור התקן זה בתהליך הנוכחי, ולא ניתן לזהות תשובות כפולות. הפעלה מחדש מאפסת את ההסגר.");
                 return;
             }
             if (uuidRequests.add(key)) {
@@ -992,7 +996,7 @@ public class MainActivity extends Activity {
                         uuidTimeouts.remove(requestKey);
                         uuidQuarantinedPeers.add(requestKey);
                         append("לא התקבלה תשובת SDP עבור " + safeName(device) +
-                            " בתוך 15 שניות. אין להסיק מכך שאין תמיכה; ההתקן נכנס להסגר עד שתתקבל תשובה מאוחרת או שהאפליקציה תופעל מחדש.");
+                            " בתוך 15 שניות. אין להסיק מכך שאין תמיכה; ההתקן נכנס להסגר עד להפעלה מחדש של האפליקציה.");
                         showReport();
                     };
                     uuidTimeouts.put(key, timeout);
